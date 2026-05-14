@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>БиоКвест 6 Класс — Мобильная Версия</title>
+    <style>
+        :root {
+            --primary: #22c55e;
+            --primary-dark: #16a34a;
+            --accent: #ff4757;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --ai-color: #a855f7;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* ЭКРАН ВХОДА */
+        #auth-screen { position: fixed; top:0; left:0; width:100%; height:100%; background: var(--bg); display: flex; justify-content: center; align-items: center; z-index: 10000; padding: 20px; }
+        .auth-card { background: var(--card-bg); padding: 30px 20px; border-radius: 28px; width: 100%; max-width: 360px; text-align: center; border: 2px solid var(--primary); box-shadow: 0 15px 30px rgba(0,0,0,0.5); }
+        .auth-card h2 { font-size: 1.6rem; margin-bottom: 8px; color: var(--primary); }
+        .auth-card p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px; }
+        .auth-card input { width: 100%; padding: 16px; margin: 8px 0; background: #0f172a; border: 2px solid #334155; border-radius: 16px; font-size: 1rem; color: white; outline: none; transition: 0.2s; }
+        .auth-card input:focus { border-color: var(--primary); }
+        .auth-card button { width: 100%; background: var(--primary); color: white; border: none; padding: 16px; border-radius: 16px; font-size: 1.1rem; font-weight: bold; margin-top: 15px; box-shadow: 0 4px 15px rgba(34,197,94,0.3); }
+
+        /* ФИКСИРОВАННАЯ ШАПКА ПРИЛОЖЕНИЯ */
+        header { background: var(--card-bg); padding: 15px 20px; border-radius: 0 0 24px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; box-shadow: 0 4px 20px rgba(0,0,0,0.2); flex-shrink: 0; }
+        .user-info h3 { font-size: 1rem; color: var(--text); }
+        .user-info p { font-size: 0.8rem; color: var(--text-muted); }
+        .score-badge { background: linear-gradient(135deg, #ff4757, #ff6b81); padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 1rem; box-shadow: 0 4px 10px rgba(255,71,87,0.3); }
+
+        /* ОСНОВНОЙ КОНТЕНТНЫЙ БЛОК */
+        .main-container { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        
+        /* ИГРОВЫЕ И ТЕКСТОВЫЕ КАРТОЧКИ (ЭКРАНЫ) */
+        .quest-card { display: none; background: var(--card-bg); padding: 20px; border-radius: 24px; border: 1px solid #334155; box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: slideIn 0.3s cubic-bezier(0.1, 1, 0.1, 1); min-height: 280px; }
+        .quest-card.active { display: block; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .quest-card h2 { font-size: 1.3rem; color: var(--primary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .quest-card p { font-size: 1rem; line-height: 1.5; color: #cbd5e1; margin-bottom: 15px; }
+
+        /* КНОПКИ ДЕЙСТВИЙ */
+        .action-btn { display: block; width: 100%; background: var(--primary); color: white; border: none; padding: 16px; border-radius: 16px; font-size: 1rem; font-weight: bold; text-align: center; box-shadow: 0 4px 12px rgba(34,197,94,0.2); transition: 0.1s; }
+        .action-btn:active { transform: scale(0.98); }
+        
+        .option-btn { display: block; width: 100%; background: #0f172a; color: var(--text); border: 2px solid #334155; padding: 14px; border-radius: 14px; margin-bottom: 10px; font-size: 0.95rem; text-align: left; font-weight: 500; transition: 0.2s; }
+
+        /* СУПЕР-ИГРЫ НА ТЕЛЕФОНЕ */
+        .game-area { height: 180px; background: #0f172a; border-radius: 18px; border: 2px dashed #475569; position: relative; overflow: hidden; margin-top: 10px; }
+        
+        /* Игра 1: Бактерия */
+        .target-bacteria { width: 50px; height: 50px; background: radial-gradient(circle, #fbbf24, #d97706); border-radius: 50%; position: absolute; top: 60px; left: 40%; box-shadow: 0 0 15px #d97706; }
+        
+        /* Игра 2: Хлоропласт (Ловля фотонов света) */
+        .photon { width: 25px; height: 25px; background: #fef08a; border-radius: 50%; position: absolute; box-shadow: 0 0 10px #fef08a; animation: fall 2s linear infinite; }
+        @keyframes fall { 0% { top: -30px; } 100% { top: 190px; } }
+
+        /* ВЫДЕЛЕННЫЙ БЛОК ДЛЯ ИИ-ЧАТА (ВСЕГДА ДОСТУПЕН НА ЭКРАНЕ СНИЗУ) */
+        .ai-panel { background: #1e1b4b; border: 1px solid #4338ca; border-radius: 24px; padding: 15px; margin-top: auto; box-shadow: 0 -4px 15px rgba(0,0,0,0.3); }
+        .ai-title { font-size: 0.95rem; font-weight: bold; color: var(--ai-color); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+        .ai-chat-view { height: 110px; overflow-y: auto; background: #0f172a; border-radius: 12px; padding: 10px; font-size: 0.88rem; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; border: 1px solid #312e81; }
+        .ai-row { display: flex; gap: 6px; margin-bottom: 2px; }
+        .ai-input-group { display: flex; gap: 8px; }
+        .ai-input-group input { flex: 1; padding: 12px; background: #0f172a; border: 1px solid #4338ca; border-radius: 12px; color: white; font-size: 0.9rem; outline: none; }
+        .ai-input-group button { background: var(--ai-color); border: none; padding: 0 16px; border-radius: 12px; color: white; font-weight: bold; }
+
+        /* НИЖНЯЯ МОБИЛЬНАЯ НАВИГАЦИЯ */
+        .bottom-bar { background: var(--card-bg); height: 75px; border-top: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; flex-shrink: 0; }
+        .nav-control-btn { background: #0f172a; color: white; border: 1px solid #475569; padding: 12px 20px; border-radius: 14px; font-weight: bold; font-size: 0.95rem; }
+        .nav-control-btn:active { background: #334155; }
+        .step-text { font-weight: bold; color: var(--text-muted); font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+    <!-- ЭКРАН РЕГИСТРАЦИИ -->
+    <div id="auth-screen">
+        <div class="auth-card">
+            <h2>🧬 БиоКвест 6 Класс</h2>
+            <p>Уникальный игровой симулятор биологии</p>
+            <input type="text" id="p-surname" placeholder="Твоя Фамилия" required>
+            <input type="text" id="p-name" placeholder="Твое Имя" required>
+            <input type="text" id="p-class" placeholder="Класс (например: 6 Ж)" required>
+            <button onclick="startQuest()">Начать квест 🚀</button>
+        </div>
+    </div>
+
+    <!-- ВЕРХНИЙ ИНФО-БАР -->
+    <header>
+        <div class="user-info">
+            <h3 id="lbl-user">Загрузка...</h3>
+            <p id="lbl-class">Класс: -</p>
+        </div>
+        <div class="score-badge"><span id="lbl-score">0</span> ⭐️</div>
+    </header>
+
+    <!-- ИГРОВОЙ КОНТЕНТЕР -->
+    <div class="main-container">
+        <div id="quest-wrapper"></div>
+
+        <!-- ИИ ВСЕГДА ПОД РУКОЙ -->
+        <div class="ai-panel">
+            <div class="ai-title">🤖 Карманный ИИ-Профессор</div>
+            <div class="ai-chat-view" id="ai-chat-box">
+                <div style="color: #c084fc;"><b>ИИ:</b> Задай мне любой каверзный вопрос по ботанике или клеткам 6 класса!</div>
+            </div>
+            <div class="ai-input-group">
+                <input type="text" id="ai-query" placeholder="Что спросить у ИИ?">
+                <button onclick="triggerAI()">Спросить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- НАВИГАЦИОННЫЙ КНОПОЧНЫЙ БЛОК -->
+    <div class="bottom-bar">
+        <button class="nav-control-btn" onclick="stepPage(-1)">◀ Назад</button>
+        <div class="step-text" id="lbl-step">Квест 1 / 20</div>
+        <button class="nav-control-btn" onclick="stepPage(1)">След ▶</button>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        let totalScore = 0;
+        let tapCounter = 0;
+
+        // ПОЛНАЯ СТРУКТУРИРОВАННАЯ КВЕСТ-ПРОГРАММА ИЗ 20 ЭКРАНОВ
+        const questDatabase = [
+            { id: 1, type: "Теория", icon: "🌱", title: "Что изучает биология?", desc: "Биология — это наука о жизни! Ученые используют 4 крутых инструмента: Наблюдение (смотрим глазами), Эксперимент (проверяем в лаборатории), Описание и Измерение (считаем линейкой или весами).", btn: "Погнали дальше!" },
+            { id: 2, type: "Тест", icon: "🔬", title: "Тайны микроскопа", desc: "Микроскоп увеличивает объекты в сотни раз! Запомни секретное правило: чтобы узнать финальное увеличение, нужно ПЕРЕМНОЖИТЬ цифру на окуляре и цифру на объективе.", варианты: ["А) Сложить показатели", "Б) Разделить показатели", "В) Перемножить показатели (Верно)"], верный: 2 },
+            { id: 3, type: "Теория", icon: "📦", title: "Внутри растительной клетки", desc: "Растительная клетка похожа на фабрику. У неё есть прочнейшая стена из целлюлозы, ядро (главный компьютер), вакуоль (склад с соком) и хлоропласты (зеленые батарейки)." },
+            { id: 4, type: "Тест", icon: "🧪", title: "Топливо для клеток", desc: "Клетки состоят из воды, белков (строительные кирпичики) и углеводов. Именно углеводы (например, сахар или глюкоза) дают клетке мощный заряд энергии для жизни.", варианты: ["А) Минеральные соли", "Б) Углеводы (Верно)", "В) Белки"], верный: 1 },
+            { id: 5, type: "Игра_Клик", icon: "💥", title: "Микро-Миссия: Деление ядра", desc: "Клетки размножаются делением. В ядре удваиваются хромосомы. Быстро тапни по делящейся клетке 3 раза подряд, чтобы помочь ей завершить деление!" },
+            { id: 6, type: "Теория", icon: "🕸", title: "Ткани растений", desc: "Ткань — это команда одинаковых клеток. Образовательная ткань отвечает за постоянный рост вверх и вширь. Покровная — защищает от жары и ран. Проводящая — качает воду." },
+            { id: 7, type: "Тест", icon: "🦠", title: "Царство Бактерии", desc: "Бактерии — крошечные одноклеточные существа. Главный секрет: у них вообще НЕТ оформленного ядра (они называются прокариотами), а ДНК плавает прямо в цитоплазме.", варианты: ["А) У них нет ДНК", "Б) У них нет оформленного ядра (Верно)", "В) Они многоклеточные"], верный: 1 },
+            { id: 8, type: "Теория", icon: "🍄", title: "Грибы — тайные нити", desc: "Грибы — не растения и не животные! Их тело спрятано под землей и состоит из паутины тонких нитей — гиф. Вся эта огромная подземная сеть называется грибницей или мицелием." },
+            { id: 9, type: "Тест", icon: "🍞", title: "Опасные трутовики и дрожжи", desc: "Дрожжи — это тоже одноклеточные грибы, которые обожают размножаться почкованием (отпочковывают маленькие клетки). А грибы-трутовики — это опасные лесные паразиты деревьев.", варианты: ["А) Дрожжи размножаются семенами", "Б) Дрожжи размножаются почкованием (Верно)", "В) Трутовики лечат деревья"], верный: 1 },
+            { id: 10, type: "Теория", icon: "🌾", title: "Архитектура семени", desc: "Семя защищено плотной кожурой. Внутри спит зародыш (у него есть микро-корень, стебелек и почка). У пшеницы в семени всего одна семядоля, а у фасоли — целых две!" },
+            { id: 11, type: "Тест", icon: "🥕", title: "Корневые системы", desc: "Корни бывают главными, боковыми и придаточными (которые растут прямо от стебля или листьев). Мочковатая система похожа на мочалку, а стержневая имеет один мощный толстый корень.", варианты: ["А) Стержневая (Верно)", "Б) Мочковатая", "В) Воздушная"], верный: 0 },
+            { id: 12, type: "Теория", icon: "📐", title: "Секретные зоны корня", desc: "Корень разделен на отсеки. На самом кончике — защитная каска (корневой чехлик). Выше идет зона деления, зона роста, зона всасывания (с кучей волосков для питья) и зона проведения." },
+            { id: 13, type: "Игра_Ловля", icon: "☀️", title: "Ловушка света хлоропластами", desc: "Растения ловят лучи солнца. Поймай пальцем падающий фотон света прямо внутри игрового поля, чтобы запустить процесс фотосинтеза!" },
+            { id: 14, type: "Тест", icon: "🍃", title: "Лист и его форточки", desc: "Лист испаряет воду, чтобы охлаждаться в жару. Этот процесс называется транспирацией. Вода и газы выходят через специальные микро-ворота на коже листа — устьица.", варианты: ["А) Фотосинтез", "Б) Транспирация (Верно)", "В) Листопад"], верный: 1 },
+            { id: 15, type: "Теория", icon: "🌸", title: "Цветок — колыбель жизни", desc: "Цветок нужен для появления семян. Самые важные детали внутри — это пестик (девочка, из которой вырастет плод) и тычинки (мальчики, которые делают пушистую пыльцу)." },
+            { id: 16, type: "Тест", icon: "🍅", title: "Загадка плодов", desc: "Плоды бывают сочными и сухими. Плод защищает семена от опасностей. Ботанический факт: у томата (помидора) плод относится к типу сочных ягод!", варианты: ["А) Костянка", "Б) Ягода (Верно)", "В) Орех"], верный: 1 },
+            { id: 17, type: "Теория", icon: "🔋", title: "Великий Фотосинтез", desc: "Фотосинтез — это магия растений на свету. Хлоропласты забирают из воздуха вредный углекислый газ и воду, превращают их в сладкий сахар (еду) и отдают чистый кислород!" },
+            { id: 18, type: "Тест", icon: "✂️", title: "Клонирование: вегетативное размножение", content: "Растения умеют размножаться частями своего тела. Если усами — это земляника, если клубнями — картофель, если черенками (веточками) — смородина.", варианты: ["А) Половое", "Б) Споровое", "В) Вегетативное (Верно)"], верный: 2 },
+            { id: 19, type: "Теория", icon: "🌲", title: "Кто есть кто в лесу?", desc: "В природе все распределено. Растения — производители (делают еду из солнца), животные — потребители (едят растения), а грибы и бактерии — разрушители (очищают лес)." },
+            { id: 20, type: "Тест", icon: "🏭", title: "Факторы влияния", desc: "Факторы природы делятся на абиотические (неживые: ветер, камни), биотические (живые: волки, жуки) и антропогенные (всё, что делает человек — строит заводы или рубит леса).", варианты: ["А) Строительство городов и дорог (Верно)", "Б) Сильный ливень", "В) Нашествие саранчи"], верный: 0 }
+        ];
+
+        function buildQuestDOM() {
+            const wrap = document.getElementById('quest-wrapper');
+            questDatabase.forEach((quest, i) => {
+                let card = document.createElement('div');
+                card.className = `quest-card ${i===0?'active':''}`;
+                card.id = `qcard-${quest.id}`;
+
+                if (quest.id === 5) { // Игра: кликер
+                    card.innerHTML = `<h2>${quest.icon} ${quest.title}</h2><p>${quest.desc}</p><div class="game-area"><div class="target-bacteria" onclick="handleTapGame(this)"></div></div>`;
+                } else if (quest.id === 13) { // Игра: ловля света
+                    card.innerHTML = `<h2>${quest.icon} ${quest.title}</h2><p>${quest.desc}</p><div class="game-area" onclick="handleCatchGame(event, this)"><div class="photon"></div></div>`;
+                } else if (quest.варианты) { // Интерактивный Био-тест
+                    let opts = '';
+                    quest.варианты.forEach((v, idx) => {
+                        opts += `<button class="option-btn" onclick="verifyBioTest(this, ${idx === quest.верный})">${v}</button>`;
+                    });
+                    card.innerHTML = `<h2>${quest.icon} ${quest.title}</h2><p>${quest.desc}</p>${opts}`;
+                } else { // Увлекательная теория-квест
+                    card.innerHTML = `<h2>${quest.icon} ${quest.title}</h2><p>${quest.desc}</p><button class="action-btn" onclick="grantStepPoints(10, this)">Урок усвоен! (+10 ⭐️)</button>`;
+                }
+                wrap.appendChild(card);
+            });
+        }
+
+        function startQuest() {
+            const s = document.getElementById('p-surname').value.trim();
+            const n = document.getElementById('p-name').value.trim();
+            const c = document.getElementById('p-class').value.trim();
+            if(!s || !n || !c) return alert("Заполни все поля, чтобы сохранить результаты!");
+            document.getElementById('lbl-user').innerText = `${s} ${n}`;
+            document.getElementById('lbl-class').innerText = `Класс: ${c}`;
+            document.getElementById('auth-screen').style.display = 'none';
+        }
+
+        function stepPage(dir) {
+            let nextStep = currentStep + dir;
+            if(nextStep >= 1 && nextStep <= 20) {
+                document.querySelectorAll('.quest-card').forEach(c => c.classList.remove('active'));
+                document.getElementById(`qcard-${nextStep}`).classList.add('active');
+                currentStep = nextStep;
+                document.getElementById('lbl-step').innerText = `Квест ${currentStep} / 20`;
+            }
+        }
+
+        function addLocalScore(pts) {
+            totalScore += pts;
+            document.getElementById('lbl-score').innerText = totalScore;
+        }
+
+        function grantStepPoints(pts, btn) {
+            addLocalScore(pts);
+            btn.disabled = true;
+            btn.innerText = "Пройдено ✓";
+            btn.style.background = "#475569";
+            setTimeout(() => stepPage(1), 400); // Автопереход вперед
+        }
+
+        function verifyBioTest(btn, isCorrect) {
+            if(btn.parentElement.querySelector('.locked')) return;
+            btn.parentElement.querySelectorAll('.option-btn').forEach(b => b.classList.add('locked'));
+            
+            if(isCorrect) {
+                btn.style.background = "#22c55e";
+                btn.style.borderColor = "#22c55e";
+                addLocalScore(15);
+            } else {
+                btn.style.background = "#ff4757";
+                btn.style.borderColor = "#ff4757";
+            }
+            setTimeout(() => stepPage(1), 1000);
+        }
+
+        function handleTapGame(el) {
+            tapCounter++;
+            if(tapCounter >= 3) {
+                el.style.display = 'none';
+                addLocalScore(25);
+                alert("Ура! Клетка разделена. Получено +25 ⭐️");
+                tapCounter = 0;
+                stepPage(1);
+            } else {
+                el.style.top = Math.floor(Math.random() * 120) + 'px';
+                el.style.left = Math.floor(Math.random() * 75) + '%';
+            }
+        }
+
+        function handleCatchGame(e, area) {
+            const photon = area.querySelector('.photon');
+            addLocalScore(25);
+            photon.style.display = 'none';
+            alert("Фотон пойман хлорофиллом! Фотосинтез запущен. +25 ⭐️");
+            stepPage(1);
+        }
+
+        // МОБИЛЬНЫЙ УМНЫЙ ИИ-ПОМОЩНИК
+        async function triggerAI() {
+            const input = document.getElementById('ai-query');
+            const box = document.getElementById('ai-chat-box');
+            const q = input.value.trim();
+            if(!q) return;
+
+            box.innerHTML += `<div style="text-align:right; color:#a855f7;"><b>Вы:</b> ${q}</div>`;
+            input.value = '';
+            box.scrollTop = box.scrollHeight;
+
+            const tempId = 'ai-load-' + Date.now();
+            box.innerHTML += `<div id="${tempId}" style="color:#94a3b8; font-style:italic;">Профессор печатает ответ...</div>`;
+            box.scrollTop = box.scrollHeight;
+
+            try {
+                const res = await fetch('https://openrouter.ai', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer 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',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: 'google/gemini-2.5-flash',
+                        messages: [
+                            { role: 'system', content: 'Ты крутой и понятный учитель биологии. Отвечай ученику 6 класса мега-просто, очень кратко (2-3 коротких предложения), специально под экран смартфона. Отвечай только на темы биологии растений, бактерий, грибов и клеток.' },
+                            { role: 'user', content: q }
+                        ]
+                    })
+                });
+                const data = await res.json();
+                document.getElementById(tempId).remove();
+                box.innerHTML += `<div style="color:#22c55e;"><b>ИИ:</b> ${data.choices.message.content}</div>`;
+            } catch {
+                document.getElementById(tempId).innerText = "Ошибка связи.";
+            }
+            box.scrollTop = box.scrollHeight;
+        }
+
+        window.onload = buildQuestDOM;
+    </script>
+</body>
+</html>
